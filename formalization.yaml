@@ -8,8 +8,10 @@ project:
     upper bound on the visited integers. Odd exponents are impossible. For every
     even k at least 6, the least possible peak is (12*10^k + 410)*(10^k + 1).
     The proof includes k = 0, 2 and 4, with peaks 2, 126250 and 1203220310.
-    It combines a necessary doubling, finite sets closed under allowed moves
-    or their inverses, and a uniform construction using variable decimal blocks.
+    For every positive even k and 1 <= m < 10^k we prove that the target
+    m*(10^k+1) has at least this peak. It attains the bound exactly when m
+    is reachable under the peak divided by 10^k+1. We also prove a digit
+    classification, an eventual equivalence and an exact counterexample.
   authors: ["SzyMan1337"]
   responsible_maintainers: ["SzyMan1337"]
   license: "Apache-2.0"
@@ -24,6 +26,12 @@ sources:
       The exact numerical threshold for complete paths is presented here.
       No priority is claimed for reachability alone, the digit-count obstruction
       or the use of variable gaps. The literature search cannot establish priority.
+  - title: "Peak transfer for repeated decimal blocks"
+    type: original-proof
+    relationship: other
+    note: >-
+      The extension includes an exact threshold test for every block at each
+      positive even width. It leaves larger peaks undetermined in general.
   - title: "OEIS A385194, minimum steps under doubling and digit reversal"
     authors: ["David Radcliffe"]
     id: "OEIS:A385194"
@@ -51,18 +59,46 @@ sources:
       consequence. They were identified during the priority search after the
       mathematical construction. Neither report is assumed by the proof.
 related_formalizations:
+  - id: "https://palomar-registry.org/entry?id=PALOMAR-2026-12-19-000052&version=1"
+    relationship: builds-on
+    note: >-
+      The first version of this project proved Peak.minimum_peak. We retain
+      that statement and extend the barrier and path arguments to arbitrary
+      repeated blocks, adding four statements checked by Comparator.
   - id: "https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a385194.R1.lean"
     relationship: independent
     note: "A reduction of the general reachability question. No imports from that project."
 status:
   scope: >-
-    Complete equivalence for all natural exponents and all inclusive caps.
+    All caps for the single block, an equality criterion for arbitrary blocks,
+    a classification for two nonzero digits with nonzero units digit and a
+    sharp minimum for 10001010001.
     General reachability and shortest path lengths for OEIS A385194 are outside the claim.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
   main_results:
     - declaration: "Peak.minimum_peak"
+      file: "Solution.lean"
+      comparator_config: "comparator.json"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "Peak.block_threshold"
+      file: "Solution.lean"
+      comparator_config: "comparator.json"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "Peak.eventual_peak"
+      file: "Solution.lean"
+      comparator_config: "comparator.json"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "Peak.two_digit_threshold"
+      file: "Solution.lean"
+      comparator_config: "comparator.json"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+    - declaration: "Peak.counterexample"
       file: "Solution.lean"
       comparator_config: "comparator.json"
       sorry_count: 0
@@ -87,13 +123,15 @@ automation:
 fidelity:
   divergences: >-
     We use the decimal operations of A385194 with leading zeroes dropped after
-    reversal. We study exact peak height on the family 10^k + 1. We do not
+    reversal. We study peak height for repeated decimal blocks. We do not
     settle the OEIS conjecture or assert formal equivalence to another Lean library.
 review:
   status: "self-assessed"
-  reviewers: ["Three separate OpenAI GPT-6.3 Astra agent runs in Codex"]
+  reviewers: ["OpenAI GPT-6.3 Astra agents in Codex"]
   notes: >-
     The agents reviewed the earlier mathematical argument, barrier lemma and
     certificates. The complete Lean formalization and the Palomar adaptation
     followed that review. The development has been locally compiled and checked.
-    No external peer review or registry acceptance is claimed.
+    A further agent independently checked the new statements, the explicit
+    132-move witness and both finite sets used for the counterexample.
+    No human peer review of the extension is claimed.
