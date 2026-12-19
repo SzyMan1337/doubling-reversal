@@ -113,6 +113,23 @@ def Fives (B x : Nat) : Prop := 5*(B*B) ≤ x ∧ x < 6*(B*B) ∧ x%10=5
 
 def Closed (B x : Nat) : Prop := Safe B x ∨ Padded B x ∨ Fives B x
 
+theorem goodFit (k m : Nat) (hk : k ≥ 1) (hm : Good (10^k) m) :
+    m*(10^k+1) < 10^(k+(k+1)) := by
+  have bp : 0 < 10^k := Nat.pow_pos (by decide)
+  rw [Nat.pow_add,Nat.pow_succ]
+  have hB : 10 ≤ 10^k := Nat.pow_le_pow_right (by decide : 0<10) hk
+  obtain ⟨hl,hd⟩ := hm
+  have gap : m+10 ≤ 10*10^k := by
+    by_cases small : m/10^k < 9
+    · have := (Nat.div_lt_iff_lt_mul bp).mp small
+      omega
+    · have : m%10=0 := by omega
+      omega
+  have hmul := Nat.mul_le_mul_right (10^k) gap
+  rw [Nat.add_mul, Nat.mul_assoc 10, Nat.mul_comm 10] at hmul
+  rw [Nat.mul_add, Nat.mul_one, ←Nat.mul_assoc, Nat.mul_comm _ 10]
+  omega
+
 theorem flip (k x w : Nat) (hk : k ≥ 1)
     (hw : x < 10^w)
     (hy : Safe (10^k) (rev w x)) : Closed (10^k) x := by
@@ -144,20 +161,7 @@ theorem flip (k x w : Nat) (hk : k ≥ 1)
     exact ⟨q,hq,by unfold Good; rw [Nat.div_eq_of_lt small]; omega⟩
   · rw [←h,invol _ _ hw] at eq
     exact .inl ⟨_,eq,hg⟩
-  · have fit : rev w x < 10^(k+(k+1)) := by
-      rw [he,Nat.pow_add,Nat.pow_succ]
-      have hB : 10 ≤ 10^k := Nat.pow_le_pow_right (by decide : 0<10) hk
-      obtain ⟨hl,hd⟩ := hm
-      have gap : m+10 ≤ 10*10^k := by
-        by_cases small : m/10^k < 9
-        · have := (Nat.div_lt_iff_lt_mul bp).mp small
-          omega
-        · have : m%10=0 := by omega
-          omega
-      have hmul := Nat.mul_le_mul_right (10^k) gap
-      rw [Nat.add_mul, Nat.mul_assoc 10, Nat.mul_comm 10] at hmul
-      rw [Nat.mul_add, Nat.mul_one, ←Nat.mul_assoc, Nat.mul_comm _ 10]
-      omega
+  · have fit : rev w x < 10^(k+(k+1)) := by rw [he]; exact goodFit k m hk hm
     obtain ⟨t,ht⟩ := Nat.exists_eq_add_of_le (show k+(k+1)+1 ≤ w by omega)
     have padded := pad (k+(k+1)) (1+t) _ fit
     rw [←Nat.add_assoc,←ht,invol _ _ hw,eq] at padded

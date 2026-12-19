@@ -121,35 +121,40 @@ theorem backValid {C : Cut} {M : Q} (h : ∀ p ∈ C, backwardTest C M p = true)
 
 def test (M P X : Q) (data : Bool × Cut) :=
   let (before,C) := data
-  C.all (fun p => P.lt p.val) &&
+  C.all (fun p => (if before then num 1 else P).lt p.val) &&
     if before then find C X && C.all (backwardTest C M)
     else find C (X.mul 2) && C.all (forwardTest C M)
 
 theorem valid {M P X : Q} {data : Bool × Cut} (h : test M P X data)
-    (t) (hp : 1 ≤ P.atN t) : Reject (M.atN t) (P.atN t) (X.atN t) := by
+    (t z) (hp : z ≤ P.atN t) : Reject (M.atN t) z (X.atN t) := by
   obtain ⟨before,C⟩ := data
   simp only [test,Bool.and_eq_true,List.all_eq_true] at h
-  have above : ∀ x, inside C t x → P.atN t < x := by
+  have above : ∀ x, inside C t x → (if before then num 1 else P).atN t < x := by
     rintro x ⟨p,hp',rfl⟩
     exact Q.less (h.1 p hp') t
   refine ⟨inside C t,?_⟩
   cases before with
   | true =>
     simp only [ite_true,Bool.and_eq_true,List.all_eq_true] at h
-    exact .inl ⟨member h.2.1 t,fun hx => by have := above 1 hx; omega,backValid h.2.2 t⟩
+    exact .inl ⟨member h.2.1 t,fun hx => by simpa using above 1 hx,backValid h.2.2 t⟩
   | false =>
     simp only [Bool.false_eq_true,ite_false,Bool.and_eq_true,List.all_eq_true] at h
     have hx := member h.2.1 t
     rw [Q.times,Nat.mul_comm] at hx
-    exact .inr ⟨hx,fun hy => Nat.lt_irrefl _ (above _ hy),fwdValid h.2.2 t⟩
+    exact .inr ⟨hx,fun hy => Nat.not_lt_of_ge hp (above _ hy),fwdValid h.2.2 t⟩
 
 -- B = a+b*z. Candidate i has multiplier 6*B-5+10*i. Index 21 is the claimed peak divided by two.
 def candidate (a b i : Nat) : Q :=
   let v := 6*a-5+10*i
   ⟨v*(a+1),v*b + 6*b*(a+1),6*b*b⟩
+-- Forward cuts exclude every target up to B², covering all k-digit blocks.
+def nextCap (x : Q) : Q := ⟨x.a+1,x.b,x.c⟩
+theorem nextCap_eq (x : Q) (t : Nat) : (nextCap x).atN t = x.atN t + 1 := by
+  simp only [nextCap,Q.atN]; omega
+
 def table (a b j : Nat) (cuts : Nat → Bool × Cut) :=
   (List.range j).all fun i =>
-    test ((candidate a b j).mul 2) ⟨a+1,b,0⟩ (candidate a b i) (cuts i)
+    test (nextCap ((candidate a b j).mul 2)) ⟨a*a,2*a*b,b*b⟩ (candidate a b i) (cuts i)
 
 theorem candidate_eq {a b B : Nat} (ha : 1 ≤ a) (t i : Nat) (he : B=a+b*Z t) :
     (candidate a b i).atN t = (6*B-5+10*i)*(B+1) := by
@@ -160,9 +165,10 @@ theorem candidate_eq {a b B : Nat} (ha : 1 ≤ a) (t i : Nat) (he : B=a+b*Z t) :
 
 def capAt (B j : Nat) := (6*B-5+10*j)*2*(B+1)
 
-theorem excluded {a b B j : Nat} {cuts : Nat → Bool × Cut} (h : table a b j cuts)
-    (ha : 1 ≤ a) (t) (he : B=a+b*Z t) (ten : B%10=0) :
-    ∀ x, Gate B x → 2*x < capAt B j → Reject (capAt B j) (B+1) x := by
+theorem excludedInclusive {a b B j : Nat} {cuts : Nat → Bool × Cut} (h : table a b j cuts)
+    (ha : 1 ≤ a) (t) (he : B=a+b*Z t) (ten : B%10=0)
+    {z : Nat} (hz : z ≤ B*B) :
+    ∀ x, Gate B x → 2*x < capAt B j → Reject (capAt B j + 1) z x := by
   rintro x ⟨low,last,⟨q,rfl⟩⟩ high
   have bp : B ≥ 1 := by omega
   have residue : q%10 = 5 := by rw [Nat.mul_mod,show (B+1)%10=1 by omega] at last; omega
@@ -181,10 +187,15 @@ theorem excluded {a b B j : Nat} {cuts : Nat → Bool × Cut} (h : table a b j c
   have hi : i < j := by unfold i; omega
   have qi : 6*B-5+10*i=q := by unfold i; omega
   have ht := List.all_eq_true.mp h i (List.mem_range.mpr hi)
-  have ep : Q.atN ⟨a+1,b,0⟩ t = B+1 := by simp [Q.atN,he]; omega
-  have good := valid ht t (by rw [ep]; omega)
-  rw [Q.times,ep,candidate_eq ha t i he,candidate_eq ha t j he,qi,
+  have ep : Q.atN ⟨a*a,2*a*b,b*b⟩ t = B*B := by simp only [Q.atN,he]; grind
+  have good := valid ht t z (by rwa [ep])
+  rw [nextCap_eq,Q.times,candidate_eq ha t i he,candidate_eq ha t j he,qi,
     Nat.mul_right_comm,Nat.mul_comm q] at good
   exact good
+
+theorem Reject.weaken {M P x} (h : Reject (M+1) P x) : Reject M P x := by
+  obtain ⟨S,⟨a,b,c⟩|⟨a,b,c⟩⟩ := h
+  · exact ⟨S,.inl ⟨a,b,fun u v l => c u v (by omega)⟩⟩
+  · exact ⟨S,.inr ⟨a,b,fun u v l => c u v (by omega)⟩⟩
 
 end Peak

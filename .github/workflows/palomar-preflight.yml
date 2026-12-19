@@ -6,12 +6,12 @@ permissions:
   contents: read
 jobs:
   verify:
-    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e54accd4d2753bddebc7a485cad6f6ca73ec6df5
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@376657d4d8127a301358b3f10bbcf535307ef954
     with:
       repository: SzyMan1337/doubling-reversal
-      commit: c059b7aa3ff2f7902379f12256402b0de51020d4
-      pipeline_commit: e54accd4d2753bddebc7a485cad6f6ca73ec6df5
-      request_id: preflight001
+      commit: f01037718ecfa7bd64ec07b6e4ffb9fb6764597a
+      pipeline_commit: 376657d4d8127a301358b3f10bbcf535307ef954
+      request_id: preflight002
       mode: full
       execution_profile: palomar-standard-v1
       options: '{"comparator_config_path":"comparator.json","authorization_relationship":"I am a responsible author or maintainer"}'
